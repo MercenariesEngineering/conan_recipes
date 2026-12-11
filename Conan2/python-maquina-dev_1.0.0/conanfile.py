@@ -11,7 +11,7 @@ class PythonPackages(ConanFile):
 
     package_type = "shared-library"
     packages = [
-        # Python 3.9
+        # Python 3.13
         ("docutils", "0.21.2"),
         ("html5lib", "1.1"),
         ("pip", "25.1.1"),
@@ -22,16 +22,6 @@ class PythonPackages(ConanFile):
         ("sphinx", "7.4.7"),
         ("sphinx-code-tabs", "0.5.5"),
         ("sphinx-rtd-theme", "3.0.2")
-
-        # Python 3.10
-        #("docutils", "0.21.2"),
-        #("pip", "25.1.1"),
-        #("pytest", "8.4.1"),
-        #("pylint", "3.3.7"),
-        #("stdlib-list", "0.11.1"),
-        #("sphinx", "8.1.3"),
-        #("sphinx-code-tabs", "0.5.5"),
-        #("sphinx-rtd-theme", "3.0.2")
     ]
     exports_sources = "bootloader_Windows-64bit.zip"
     
