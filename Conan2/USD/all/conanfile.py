@@ -115,7 +115,10 @@ class USDConan(ConanFile):
             'FindTBB.cmake',
         ]
         for file in files_to_delete:
-            os.remove(os.path.join(self.source_folder, "cmake", "modules", file))
+            try:
+                os.remove(os.path.join(self.source_folder, "cmake", "modules", file))
+            except:
+                pass
 
     def generate(self):
         tc = CMakeToolchain(self)
@@ -314,11 +317,14 @@ class USDConan(ConanFile):
         # sdf
         self.cpp_info.components["sdf"].requires = ['arch', 'tf', 'gf', 'pegtl', 'trace', 'ts', 'vt', 'work', 'ar'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["sdf"].libs = ['usd_sdf']
-        # ndr
-        self.cpp_info.components["ndr"].requires = ['tf', 'plug', 'vt', 'work', 'ar', 'sdf'] + self.python_libs
-        self.cpp_info.components["ndr"].libs = ['usd_ndr']
+        # ndr (removed in USD 25.08, merged into sdr)
+        ndr = []
+        if Version(self.version) < "25.08":
+            ndr = ['ndr']
+            self.cpp_info.components["ndr"].requires = ['tf', 'plug', 'vt', 'work', 'ar', 'sdf'] + self.python_libs
+            self.cpp_info.components["ndr"].libs = ['usd_ndr']
         # sdr
-        self.cpp_info.components["sdr"].requires = ['tf', 'vt', 'ar', 'ndr', 'sdf'] + self.python_libs
+        self.cpp_info.components["sdr"].requires = ['arch', 'plug', 'trace', 'tf', 'vt', 'work', 'ar', 'sdf'] + ndr + self.python_libs
         self.cpp_info.components["sdr"].libs = ['usd_sdr']
         # pcp
         self.cpp_info.components["pcp"].requires = ['tf', 'trace', 'vt', 'sdf', 'work', 'ar'] + self.python_libs + self.tbb_libs
@@ -336,10 +342,10 @@ class USDConan(ConanFile):
         self.cpp_info.components["usdMedia"].requires = ['tf', 'vt', 'sdf', 'usd', 'usdGeom']
         self.cpp_info.components["usdMedia"].libs = ['usd_usdMedia']
         # usdShade
-        self.cpp_info.components["usdShade"].requires = ['tf', 'vt', 'js', 'sdf', 'ndr', 'sdr', 'usd', 'usdGeom'] + self.python_libs + self.tbb_libs
+        self.cpp_info.components["usdShade"].requires = ['tf', 'vt', 'js', 'sdf'] + ndr + ['sdr', 'usd', 'usdGeom'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["usdShade"].libs = ['usd_usdShade']
         # usdLux
-        self.cpp_info.components["usdLux"].requires = ['tf', 'vt', 'ndr', 'sdf', 'usd', 'usdGeom', 'usdShade']
+        self.cpp_info.components["usdLux"].requires = ['tf', 'vt'] + ndr + ['sdf', 'usd', 'usdGeom', 'usdShade']
         self.cpp_info.components["usdLux"].libs = ['usd_usdLux']
         # usdProc
         self.cpp_info.components["usdProc"].requires = ['tf', 'usd', 'usdGeom']
@@ -370,7 +376,7 @@ class USDConan(ConanFile):
         self.cpp_info.components["usdPhysics"].libs = ['usd_usdPhysics']
         # usdMtlx
         #if self.options.materialx:
-        self.cpp_info.components["usdMtlx"].requires = ['arch', 'gf', 'ndr', 'sdf', 'sdr', 'tf', 'vt', 'usd', 'usdGeom', 'usdShade', 'usdUI', 'usdUtils'] + [self.mtlx_prefix+'MaterialXCore', self.mtlx_prefix+'MaterialXFormat']
+        self.cpp_info.components["usdMtlx"].requires = ['arch', 'gf'] + ndr + ['sdf', 'sdr', 'tf', 'vt', 'usd', 'usdGeom', 'usdShade', 'usdUI', 'usdUtils'] + [self.mtlx_prefix+'MaterialXCore', self.mtlx_prefix+'MaterialXFormat']
         self.cpp_info.components["usdMtlx"].libs = ['usd_usdMtlx']
         #else:
         #    self.cpp_info.components["usdMtlx"].requires = []
