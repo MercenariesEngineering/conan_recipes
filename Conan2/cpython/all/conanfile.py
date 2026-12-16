@@ -662,6 +662,7 @@ class CPythonConan(ConanFile):
             "--include-pip",
             "--include-venv",
             "--include-dev",
+            "--include-stable"
         ]
         if self.options.with_tkinter:
             layout_args.append("--include-tcltk")
@@ -669,6 +670,10 @@ class CPythonConan(ConanFile):
             layout_args.append("-d")
         python_args = " ".join(f'"{a}"' for a in layout_args)
         self.run(f"{python_built} {python_args}")
+
+        # Ensure python3.dll (and python3.lib) are always packaged for Stable ABI wheels (e.g., psutil)
+        copy(self, f"python3{infix}.dll", src=build_path, dst=install_prefix)
+        copy(self, f"python3{infix}.lib", src=build_path, dst=os.path.join(install_prefix, "libs"))
 
         rmdir(self, os.path.join(self.package_folder, "bin", "tcl"))
 
