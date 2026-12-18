@@ -115,7 +115,10 @@ class USDConan(ConanFile):
             'FindTBB.cmake',
         ]
         for file in files_to_delete:
-            os.remove(os.path.join(self.source_folder, "cmake", "modules", file))
+            try:
+                os.remove(os.path.join(self.source_folder, "cmake", "modules", file))
+            except:
+                pass
 
     def generate(self):
         tc = CMakeToolchain(self)
@@ -267,8 +270,8 @@ class USDConan(ConanFile):
         if self.options.with_python:
             # boost
             self.cpp_info.components["boost"].requires = []
-            self.cpp_info.components["boost"].libs = ['usd_arch']
-            # arch
+            self.cpp_info.components["boost"].libs = ['usd_boost']
+            # python
             self.cpp_info.components["python"].requires = ['boost', 'cpython::cpython']
             self.cpp_info.components["python"].libs = ['usd_python']
 
@@ -314,11 +317,16 @@ class USDConan(ConanFile):
         # sdf
         self.cpp_info.components["sdf"].requires = ['arch', 'tf', 'gf', 'pegtl', 'trace', 'ts', 'vt', 'work', 'ar'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["sdf"].libs = ['usd_sdf']
+        # USD 25.08 removed ndr (merged into sdr) and added the usdValidation and exec libraries
+        usd_25_08 = Version(self.version) >= "25.08"
         # ndr
-        self.cpp_info.components["ndr"].requires = ['tf', 'plug', 'vt', 'work', 'ar', 'sdf'] + self.python_libs
-        self.cpp_info.components["ndr"].libs = ['usd_ndr']
+        ndr = []
+        if not usd_25_08:
+            ndr = ['ndr']
+            self.cpp_info.components["ndr"].requires = ['tf', 'plug', 'vt', 'work', 'ar', 'sdf'] + self.python_libs
+            self.cpp_info.components["ndr"].libs = ['usd_ndr']
         # sdr
-        self.cpp_info.components["sdr"].requires = ['tf', 'vt', 'ar', 'ndr', 'sdf'] + self.python_libs
+        self.cpp_info.components["sdr"].requires = ['arch', 'plug', 'trace', 'tf', 'vt', 'work', 'ar', 'sdf'] + ndr + self.python_libs
         self.cpp_info.components["sdr"].libs = ['usd_sdr']
         # pcp
         self.cpp_info.components["pcp"].requires = ['tf', 'trace', 'vt', 'sdf', 'work', 'ar'] + self.python_libs + self.tbb_libs
@@ -336,10 +344,10 @@ class USDConan(ConanFile):
         self.cpp_info.components["usdMedia"].requires = ['tf', 'vt', 'sdf', 'usd', 'usdGeom']
         self.cpp_info.components["usdMedia"].libs = ['usd_usdMedia']
         # usdShade
-        self.cpp_info.components["usdShade"].requires = ['tf', 'vt', 'js', 'sdf', 'ndr', 'sdr', 'usd', 'usdGeom'] + self.python_libs + self.tbb_libs
+        self.cpp_info.components["usdShade"].requires = ['tf', 'vt', 'js', 'sdf'] + ndr + ['sdr', 'usd', 'usdGeom'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["usdShade"].libs = ['usd_usdShade']
         # usdLux
-        self.cpp_info.components["usdLux"].requires = ['tf', 'vt', 'ndr', 'sdf', 'usd', 'usdGeom', 'usdShade']
+        self.cpp_info.components["usdLux"].requires = ['tf', 'vt'] + ndr + ['sdf', 'sdr', 'usd', 'usdGeom', 'usdShade']
         self.cpp_info.components["usdLux"].libs = ['usd_usdLux']
         # usdProc
         self.cpp_info.components["usdProc"].requires = ['tf', 'usd', 'usdGeom']
@@ -363,18 +371,61 @@ class USDConan(ConanFile):
         self.cpp_info.components["usdUI"].requires = ['tf', 'vt', 'sdf', 'usd']
         self.cpp_info.components["usdUI"].libs = ['usd_usdUI']
         # usdUtils
-        self.cpp_info.components["usdUtils"].requires = ['arch', 'tf', 'gf', 'sdf', 'usd', 'usdGeom', 'usdShade'] + self.python_libs + self.tbb_libs
+        self.cpp_info.components["usdUtils"].requires = ['arch', 'tf', 'gf', 'sdf', 'usd', 'usdGeom', 'usdShade', 'usdUI'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["usdUtils"].libs = ['usd_usdUtils']
         # usdPhysics
         self.cpp_info.components["usdPhysics"].requires = ['tf', 'plug', 'vt', 'sdf', 'trace', 'usd', 'usdGeom', 'usdShade', 'work'] + self.python_libs + self.tbb_libs
         self.cpp_info.components["usdPhysics"].libs = ['usd_usdPhysics']
         # usdMtlx
         #if self.options.materialx:
-        self.cpp_info.components["usdMtlx"].requires = ['arch', 'gf', 'ndr', 'sdf', 'sdr', 'tf', 'vt', 'usd', 'usdGeom', 'usdShade', 'usdUI', 'usdUtils'] + [self.mtlx_prefix+'MaterialXCore', self.mtlx_prefix+'MaterialXFormat']
+        self.cpp_info.components["usdMtlx"].requires = ['arch', 'gf'] + ndr + ['sdf', 'sdr', 'tf', 'vt', 'usd', 'usdGeom', 'usdShade', 'usdUI', 'usdUtils'] + [self.mtlx_prefix+'MaterialXCore', self.mtlx_prefix+'MaterialXFormat']
         self.cpp_info.components["usdMtlx"].libs = ['usd_usdMtlx']
         #else:
         #    self.cpp_info.components["usdMtlx"].requires = []
         #    self.cpp_info.components["usdMtlx"].libs = []
+
+        if usd_25_08:
+            # usdValidation (PXR_BUILD_USD_VALIDATION, ON by default)
+            self.cpp_info.components["usdValidation"].requires = ['sdf', 'plug', 'tf', 'gf', 'usd', 'work'] + self.python_libs
+            self.cpp_info.components["usdValidation"].libs = ['usd_usdValidation']
+            # usdGeomValidators
+            self.cpp_info.components["usdGeomValidators"].requires = ['tf', 'plug', 'sdf', 'usd', 'usdGeom', 'usdValidation']
+            self.cpp_info.components["usdGeomValidators"].libs = ['usd_usdGeomValidators']
+            # usdPhysicsValidators
+            self.cpp_info.components["usdPhysicsValidators"].requires = ['tf', 'plug', 'sdf', 'usd', 'usdGeom', 'usdPhysics', 'usdValidation']
+            self.cpp_info.components["usdPhysicsValidators"].libs = ['usd_usdPhysicsValidators']
+            # usdShadeValidators
+            self.cpp_info.components["usdShadeValidators"].requires = ['tf', 'plug', 'sdf', 'usd', 'sdr', 'usdShade', 'usdValidation']
+            self.cpp_info.components["usdShadeValidators"].libs = ['usd_usdShadeValidators']
+            # usdSkelValidators
+            self.cpp_info.components["usdSkelValidators"].requires = ['tf', 'plug', 'sdf', 'usd', 'usdSkel', 'usdValidation']
+            self.cpp_info.components["usdSkelValidators"].libs = ['usd_usdSkelValidators']
+            # usdUtilsValidators
+            self.cpp_info.components["usdUtilsValidators"].requires = ['tf', 'plug', 'sdf', 'usd', 'usdUtils', 'usdValidation']
+            self.cpp_info.components["usdUtilsValidators"].libs = ['usd_usdUtilsValidators']
+
+            # exec (PXR_BUILD_EXEC, ON by default)
+            # vdf
+            self.cpp_info.components["vdf"].requires = ['arch', 'gf', 'tf', 'trace', 'vt', 'work'] + self.python_libs + self.tbb_libs
+            self.cpp_info.components["vdf"].libs = ['usd_vdf']
+            # ef
+            self.cpp_info.components["ef"].requires = ['vdf', 'arch', 'tf', 'trace', 'usd', 'work'] + self.python_libs + self.tbb_libs
+            self.cpp_info.components["ef"].libs = ['usd_ef']
+            # esf
+            self.cpp_info.components["esf"].requires = ['arch', 'sdf', 'tf', 'vt', 'usd'] + self.python_libs
+            self.cpp_info.components["esf"].libs = ['usd_esf']
+            # esfUsd
+            self.cpp_info.components["esfUsd"].requires = ['arch', 'esf', 'tf', 'sdf', 'usd'] + self.python_libs
+            self.cpp_info.components["esfUsd"].libs = ['usd_esfUsd']
+            # exec
+            self.cpp_info.components["exec"].requires = ['ef', 'esf', 'tf', 'trace', 'ts', 'sdf', 'usd', 'vdf', 'vt'] + self.python_libs + self.tbb_libs
+            self.cpp_info.components["exec"].libs = ['usd_exec']
+            # execUsd
+            self.cpp_info.components["execUsd"].requires = ['esf', 'esfUsd', 'exec', 'tf', 'trace', 'sdf', 'usd'] + self.python_libs
+            self.cpp_info.components["execUsd"].libs = ['usd_execUsd']
+            # execGeom
+            self.cpp_info.components["execGeom"].requires = ['gf', 'tf', 'execUsd', 'usdGeom'] + self.python_libs
+            self.cpp_info.components["execGeom"].libs = ['usd_execGeom']
 
         # usdAbc
         self.cpp_info.components["usdAbc"].requires = ['tf', 'work', 'sdf', 'usd', 'usdGeom', 'alembic::alembic', 'imath::imath_lib', 'imath::imath_config']
@@ -410,7 +461,7 @@ class USDConan(ConanFile):
             self.cpp_info.components["hgi"].requires = ['gf', 'plug', 'tf', 'hio']
             self.cpp_info.components["hgi"].libs = ['usd_hgi']
             # hgiGL
-            self.cpp_info.components["hgiGL"].requires = ['arch', 'garch', 'hgi', 'tf', 'trace']
+            self.cpp_info.components["hgiGL"].requires = ['arch', 'garch', 'hf', 'hgi', 'tf', 'trace']
             self.cpp_info.components["hgiGL"].libs = ['usd_hgiGL']
             # hgiInterop
             self.cpp_info.components["hgiInterop"].requires = ['gf', 'tf', 'hgi', 'vt', 'garch']
@@ -464,6 +515,10 @@ class USDConan(ConanFile):
             # usdAppUtils
             self.cpp_info.components["usdAppUtils"].requires = ['garch', 'gf', 'hio', 'sdf', 'tf', 'usd', 'usdGeom', 'usdImagingGL'] + self.python_libs
             self.cpp_info.components["usdAppUtils"].libs = ['usd_usdAppUtils']
+            # usdviewq (only built along with usdview)
+            if self.settings.os == "Linux" and self.options.with_python and self.options.with_qt:
+                self.cpp_info.components["usdviewq"].requires = ['tf', 'usd', 'usdGeom', 'hd'] + self.python_libs
+                self.cpp_info.components["usdviewq"].libs = ['usd_usdviewq']
             # usdBakeMtlx
             #self.cpp_info.components["usdBakeMtlx"].requires = ['tf', 'sdr', 'usdMtlx', 'usdShade', 'hd', 'hdMtlx', 'usdImaging'] + self.python_libs + [self.mtlx_prefix+'MaterialXCore', self.mtlx_prefix+'MaterialXFormat', self.mtlx_prefix+'MaterialXRenderGlsl']
             #self.cpp_info.components["usdBakeMtlx"].libs = ['usd_usdBakeMtlx']
