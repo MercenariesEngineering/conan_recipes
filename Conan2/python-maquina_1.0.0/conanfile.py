@@ -12,10 +12,10 @@ class PythonPackages(ConanFile):
 
     package_type = "shared-library"
     packages = [
-        # Python 3.9
-        ("wheel", "0.34.2"),
-        ("numpy", "2.0.2"),
-        ("psutil", "5.9.3"),
+        # Python 3.13
+        ("wheel", "0.45.1"),
+        ("numpy", "2.2.6"),
+        ("psutil", "7.0.0"),
         ("pylint", "3.3.7"),
         ("docutils", "0.21.2"),
         ("Sphinx", "7.4.7"),
@@ -24,19 +24,6 @@ class PythonPackages(ConanFile):
         ("sphinx-markdown-tables", "0.0.17"),
         ("pytest", "8.4.1"),
         ("PyOpenGL", "3.1.9")
-
-        # Python 3.10
-        #("wheel", "0.34.2"),
-        #("numpy", "2.2.6"),
-        #("psutil", "7.0.0"),
-        #("pylint", "3.3.7"),
-        #("docutils", "0.21.2"),
-        #("Sphinx", "8.1.3"),
-        #("recommonmark", "0.7.1"),
-        #("sphinx-rtd-theme", "3.0.2"),
-        #("sphinx-markdown-tables", "0.0.17"),
-        #("pytest", "8.4.1"),
-        #("PyOpenGL", "3.1.9")
     ]
     
     def config_options(self):
@@ -45,10 +32,10 @@ class PythonPackages(ConanFile):
             del self.settings.compiler
 
     def requirements(self):
-        self.requires("cpython/3.9.19")
+        self.requires("cpython/3.13.12")
 
     #def build_requirements(self):
-    #    self.tool_requires("cpython/3.9.19", options={"shared": True})
+    #    self.tool_requires("cpython/3.13.12", options={"shared": True})
 
     def build(self):
         env = Environment()
