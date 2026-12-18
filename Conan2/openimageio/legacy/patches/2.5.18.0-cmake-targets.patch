@@ -475,7 +475,7 @@ index 49e76e2d7..b03b49cf5 100644
              ZLIB::ZLIB
 -            $<TARGET_NAME_IF_EXISTS:Boost::thread>
 +            tsl::robin_map
-+            Boost::filesystem Boost::thread Boost::system Boost::container
++            Boost::filesystem Boost::thread Boost::container
              ${CMAKE_DL_LIBS}
          )
  
@@ -503,7 +503,7 @@ index f873b3eed..cf5d4e74c 100644
          PRIVATE
 -            $<TARGET_NAME_IF_EXISTS:Boost::filesystem>
 -            $<TARGET_NAME_IF_EXISTS:Boost::thread>
-+            Boost::filesystem Boost::thread Boost::system
++            Boost::filesystem Boost::thread
              $<TARGET_NAME_IF_EXISTS:TBB::tbb>
              ${CMAKE_DL_LIBS}
          )
